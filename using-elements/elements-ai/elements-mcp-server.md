@@ -8,6 +8,8 @@ The built-in Elements MCP (Model Context Protocol) server lets compatible AI too
 
 Keep Elements running with your project open while using a connected AI tool.
 
+{% embed url="https://www.youtube.com/watch?v=F1pR-0y0Kok" %}
+
 ## What MCP adds
 
 The MCP server acts as a bridge between Elements and your AI client. Elements provides the client with tools for understanding and changing the open project, while the client supplies the AI model and conversation.
