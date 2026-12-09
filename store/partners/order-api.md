@@ -1,144 +1,150 @@
 ---
-description: Record Elements Store orders and refunds from your own sales system
+description: Sell your packs on your own website and deliver them with Elements voucher codes
 ---
 
-# Recording Orders
+# Order API
 
-Use the Order API when a purchase happens outside the Elements Store, for example in FastSpring. Your system calls the API when the payment succeeds. Elements stores the order and returns a single-use voucher code. It does not create an account and it does not grant the products.
+You can sell your packs on your own website, with any payment provider: FastSpring, PayPal, Cartloom, Paddle, Stripe, or your own checkout. The Order API connects that sale to Elements.
 
-FastSpring shows that code on the receipt and in the order email. The buyer then signs in to Elements and redeems the code into the account they are signed in to. The email address on the order is kept for support. It is not the account that receives the products.
+When a payment succeeds, your server makes one call to record the order. Elements replies with a voucher code. You give that code to the buyer, and they redeem it in Elements to unlock the pack. If you refund the sale, one more call cancels the voucher, or removes the pack from the buyer's account if they have already redeemed it.
 
-{% hint style="warning" %}
-This page is not in the published manual yet.
+## How it works
 
-While the API is in private test:
+1. You set a **Buy URL** on your pack. The **Buy** button in the Elements Store opens that page in the buyer's web browser.
+2. The buyer pays on your website.
+3. Your server calls `POST /orders`. The response contains a voucher code.
+4. You send the code to the buyer, for example on the receipt page and in the order email.
+5. The buyer redeems the code in Elements, and the pack is added to their account.
 
-* **API Keys** on the Account page, and **Redeem Voucher** on Purchases, are visible to Elements admins only. Both are labelled "Admin only".
-* Call `https://api-dev.elementsapp.cloud/v1`. Production (`https://api.elementsapp.cloud/v1`) does not serve this API yet.
+For a refund, your server calls `POST /orders/refund` with the same order ID.
 
-Remove this hint, and switch the samples to the production base URL, before adding the page to the manual.
-{% endhint %}
+## Before you start
 
-## Create an API key
+### Set your Buy URL
 
-An API key authorises your server to record orders. Create it in Elements, then store it with your other secrets. The raw key is shown once.
+1. Open **Elements Cloud** in Elements and choose **Dev Packs** in the sidebar.
+2. Select your pack.
+3. Enter the page where customers buy it in **Buy URL**. It must start with `https://`.
+4. Submit your changes. Like other listing changes, the Buy URL goes live once the update is approved.
 
-1. Open **Elements Cloud** in Elements.
-2. Choose **Account** in the sidebar.
-3. Scroll past **Payment Settings** to **API Keys**.
-4. Enter a name, for example `FastSpring connector`.
-5. Click **Create API Key**.
-6. Copy the key from the sheet. It starts with `eok_`. This is the only time the full key is shown.
-7. Click **Done**. The list then shows the name, a short hint, and the date it was created.
+### Create an API key
 
-You can keep up to 10 keys. To revoke one, click the trash icon and confirm. Deletion takes effect immediately. Anything still sending that key receives `401 unauthorized`.
+An API key lets your server record orders for your packs.
 
-Each key has the `orders` scope. A key can record orders only for products owned by that seller. An admin's key sells Elements Platform products. A creator's key sells that creator's products. One order can contain several products, and every product in the order must belong to that seller. If any product is unknown or belongs to someone else, the whole order is rejected and nothing is stored.
+1. Open **Elements Cloud** and choose **Account** in the sidebar.
+2. Scroll to **API Keys**.
+3. Enter a name for the key, for example `Website orders`, and click **Create API Key**.
+4. Copy the key. It starts with `eok_`. The full key is shown only once.
 
-## Product ID and version
+Keep the key secret. Use it only from your server, never in a web page, in browser JavaScript, or anywhere a customer can see it. You can have up to 10 keys. To revoke one, click its trash icon. Revoking is immediate: any request that still uses the key gets `401 unauthorized`.
 
-Each line item is a product ID plus a version number. Both are on the product in Elements: open the pack and copy **Product ID** and **Version No.**
+A key can only record orders for packs you own. If an order includes a pack that is unknown or belongs to someone else, the whole order is rejected and nothing is stored.
 
-The public catalogue lists the same values: [https://store.elementsapp.cloud/catalog.json](https://store.elementsapp.cloud/catalog.json). See [Store API & Deep Linking](store-api-and-deep-linking.md).
+### Find your Product ID and version
 
-Put these on the FastSpring product as custom attributes named `packId` and `version`. A bundle is one FastSpring product whose `packs` attribute lists several pairs, for example `com.elementsplatform.essentials:1,com.developer.gallery.95cb45db:2`. That bundle is one order and one voucher. The Store does not know FastSpring product paths.
-
-## How the buyer redeems
-
-1. Open **Elements Cloud** and sign in to the account that should own the products.
-2. Choose **Purchases**.
-3. Click **Redeem Voucher**.
-4. Enter the code and click **Check**. The sheet lists the products and the signed-in email. A product the account already owns is marked "Already in your account."
-5. Click **Redeem**. Every product on the voucher is added to that account, including ones already owned.
-
-The code works once. A second attempt is rejected. Redeeming a product the account already owns does not remove the earlier purchase. Refunding this voucher removes only the claims it added. The account keeps the product while any other completed claim remains, from the Store, a free claim, or another voucher.
+Each item in an order is a Product ID plus a version number. In **Dev Packs**, select your pack and copy **Product ID** and **Version No.** The public catalogue lists the same values: [https://store.elementsapp.cloud/catalog.json](https://store.elementsapp.cloud/catalog.json). See [Store API & Deep Linking](store-api-and-deep-linking.md).
 
 ## Calling the API
 
-| | |
-| --- | --- |
-| Testing base URL | `https://api-dev.elementsapp.cloud/v1` |
-| Production base URL | `https://api.elementsapp.cloud/v1` |
-| Authentication | Header `x-api-key: eok_…` |
-| Body | `Content-Type: application/json` |
+|                |                                     |
+| -------------- | ----------------------------------- |
+| Base URL       | `https://api.elementsapp.cloud/v1`  |
+| Authentication | Header `x-api-key: eok_…`           |
+| Body           | JSON, with `Content-Type: application/json` |
+| Rate limit     | 10 requests per second, bursts of 20. Above that you get **429**. |
 
-Send the key only to these endpoints, over HTTPS. Both order methods accept at most 10 requests per second, with a burst of 20. Above that the gateway responds with **429**.
+There are two calls: one to record an order and one to refund it.
 
-### Record an order
+## Record an order
 
 `POST /orders`
 
-```json
-{
-  "provider": "fastspring",
-  "externalOrderId": "REA220721-1322-97157:essentials",
-  "buyer": { "email": "buyer@example.com" },
-  "items": [
-    { "packId": "com.elementsplatform.essentials", "version": 1, "amount": 19900, "currency": "USD" }
-  ],
-  "invoiceUrl": "https://example.onfastspring.com/account/order/…/invoice/…",
-  "source": "REA220721-1322-97157"
-}
+```bash
+curl -X POST "https://api.elementsapp.cloud/v1/orders" \
+  -H "Content-Type: application/json" \
+  -H "x-api-key: eok_your_key" \
+  -d '{
+    "provider": "paypal",
+    "externalOrderId": "ORDER-10042",
+    "buyer": { "email": "buyer@example.com" },
+    "items": [
+      { "packId": "com.example.gallery", "version": 1, "amount": 2900, "currency": "USD" }
+    ]
+  }'
 ```
 
-| Field | Rule |
+| Field | Rules |
 | --- | --- |
-| `provider` | 1–32 characters: a letter or digit, then letters, digits, or hyphens. Use `fastspring`. |
-| `externalOrderId` | 1–128 characters from `A–Z`, `a–z`, `0–9`, `.`, `_`, `:`, `-`. For FastSpring use `{reference}:{product}`. |
-| `buyer.email` | The email from the order. Stored in lowercase for support. It does not receive the products. |
-| `items` | 1–20 entries. The same product and version cannot appear twice. |
-| `items[].packId` | Product ID, 1–200 characters. |
-| `items[].version` | Integer, 1 or greater. |
-| `items[].amount` | Integer, 0 or greater. Minor units of `currency` (cents, pence). `19900` is $199.00. `0` is a free order. |
-| `items[].currency` | Three-letter currency code. |
-| `invoiceUrl` | Optional. Must start with `https://` and be at most 2048 characters. |
-| `source` | Optional note, at most 500 characters. The FastSpring order reference fits here. |
-| `test` | Optional boolean. `true` checks the order and writes nothing. The response has no `voucherCode`. |
+| `provider` | A short name for your sales system, for example `fastspring`, `paypal`, or `cartloom`. Lowercase letters, digits, and hyphens, starting with a letter or digit, up to 32 characters. `admin` and `developer` are reserved. |
+| `externalOrderId` | Your order ID, usually the one from your payment provider. 1–128 characters from `A–Z`, `a–z`, `0–9`, `.`, `_`, `:`, `-`. It only needs to be unique among your own orders for that `provider`. Use the same ID if you send the order again, and to refund it. |
+| `buyer.email` | The buyer's email address. Kept for support. The voucher can be redeemed into any Elements account. |
+| `items` | 1–20 items. The same pack and version cannot appear twice. |
+| `items[].packId` | The pack's Product ID. |
+| `items[].version` | The pack's version number, 1 or higher. |
+| `items[].amount` | The price paid, as a whole number in the currency's smallest unit: `2900` is $29.00. Use `0` for a free copy. Used for reporting only. |
+| `items[].currency` | Three-letter currency code, for example `USD` or `EUR`. |
+| `invoiceUrl` | Optional. A link to the invoice or receipt, starting with `https://`, up to 2048 characters. |
+| `source` | Optional note for your records, up to 500 characters. |
+| `test` | Optional. `true` checks the order without storing anything and returns no voucher code. |
 
 A successful call returns **200**:
 
 ```json
 {
   "status": "recorded",
-  "orderId": "fastspring:REA220721-1322-97157:essentials",
+  "orderId": "paypal:ORDER-10042",
   "voucherCode": "ABCD-EFGH-JKMN-PQRS",
-  "items": [{ "packId": "com.elementsplatform.essentials", "version": 1 }]
+  "items": [{ "packId": "com.example.gallery", "version": 1 }]
 }
 ```
 
-`orderId` is `provider` and `externalOrderId` joined with a colon. `voucherCode` is 16 characters in groups of four. Show that string to the buyer. Elements does not email it.
+`voucherCode` is 16 characters in groups of four. Elements does not email the buyer, so send it yourself. `orderId` is `provider` and `externalOrderId` joined with a colon.
 
-Sending the same `provider` and `externalOrderId` again is safe. The response is **200** with the original body and `"status": "duplicate"`, including the same `voucherCode`. A different body does not change the stored order. A different seller using the same id receives **409** `order_conflict`.
+All the packs in one order share one voucher and are refunded together. To be able to refund packs separately, record each pack as its own order.
 
-`"test": true` returns `"dryRun": true` and no `voucherCode`.
+### Retries are safe
 
-### Refund an order
+If you send the same `provider` and `externalOrderId` again, nothing new is created. The response is **200** with the original body, including the same voucher code, and `"status": "duplicate"`. So if a request times out, or your provider calls your server twice, send it again.
+
+## Give the buyer their code
+
+Show the code on your receipt page and include it in your order email, with a short note on how to redeem it. A redeem link opens Elements with the code already filled in:
+
+```
+elementsapp://redeemVoucher/ABCD-EFGH-JKMN-PQRS
+```
+
+For example:
+
+> Thanks for your purchase. Your voucher code is **ABCD-EFGH-JKMN-PQRS**.
+>
+> To add the pack to Elements, click this link: elementsapp://redeemVoucher/ABCD-EFGH-JKMN-PQRS. Or open the Store in Elements, click the ticket button (Redeem Voucher), and enter the code.
+
+## Refund an order
 
 `POST /orders/refund`
 
-Refunds the whole order. There is no per-item refund.
-
-```json
-{
-  "provider": "fastspring",
-  "externalOrderId": "REA220721-1322-97157:essentials"
-}
+```bash
+curl -X POST "https://api.elementsapp.cloud/v1/orders/refund" \
+  -H "Content-Type: application/json" \
+  -H "x-api-key: eok_your_key" \
+  -d '{ "provider": "paypal", "externalOrderId": "ORDER-10042" }'
 ```
+
+A refund always covers the whole order. Partial refunds aren't supported, so if you want to refund packs separately, record each pack as its own order.
 
 | Status | Body | Meaning |
 | --- | --- | --- |
-| 200 | `{ "status": "refunded", "orderId": "fastspring:…", "claimsRemoved": [], "revoked": [] }` | The voucher had not been redeemed. It can no longer be redeemed. |
-| 200 | `{ "status": "refunded", "orderId": "fastspring:…", "claimsRemoved": [{ "packId": "…", "version": 1 }], "revoked": [{ "packId": "…", "version": 1 }] }` | The voucher had been redeemed. `claimsRemoved` is every product on the order. `revoked` is the products the account no longer has any completed claim for. |
-| 200 | `{ "status": "already-refunded", "orderId": "fastspring:…", "claimsRemoved": [], "revoked": [] }` | This order was already refunded. |
-| 404 | `{ "status": "not-found", "orderId": "fastspring:…" }` | No order with that id for this seller. |
+| 200 | `{ "status": "refunded", "orderId": "…", "claimsRemoved": [], "revoked": [] }` | The voucher hadn't been redeemed. It can no longer be used. |
+| 200 | `{ "status": "refunded", "orderId": "…", "claimsRemoved": [ … ], "revoked": [ … ] }` | The voucher had been redeemed. `claimsRemoved` lists every pack on the order. `revoked` lists the packs the buyer no longer owns. |
+| 200 | `{ "status": "already-refunded", "orderId": "…", "claimsRemoved": [], "revoked": [] }` | The order was already refunded. Safe to ignore. |
+| 404 | `{ "status": "not-found", "orderId": "…" }` | No order with that ID for your key. |
 
-`revoked` can be empty while `claimsRemoved` is not. That happens when the account still owns the product through another purchase or another voucher. `"test": true` adds `"dryRun": true` and writes nothing. On a dry run, `revoked` lists products this order is the only completed claim for.
+`revoked` can be shorter than `claimsRemoved`. That happens when the buyer also owns a pack through another purchase, which a refund doesn't take away. Add `"test": true` to check a refund without changing anything.
 
-The 404 body is the status object above. It is not wrapped in `error`.
+## Errors
 
-### Errors
-
-Validation and permission failures return **400**. Nothing is written.
+Errors have this shape. Nothing is stored when a request fails.
 
 ```json
 {
@@ -150,374 +156,28 @@ Validation and permission failures return **400**. Nothing is written.
 }
 ```
 
-`items` is present for `unknown_item`, `item_not_permitted`, and `duplicate_item`.
+`items` is included for `unknown_item`, `item_not_permitted`, and `duplicate_item`.
 
 | HTTP | `error.code` | What to do |
 | --- | --- | --- |
-| 400 | `invalid_request`, `invalid_email`, `duplicate_item`, `unknown_item`, `item_not_permitted` | Permanent. Fix the payload or the product attributes. Retrying the same body will fail again. |
-| 401 | `unauthorized` | The key is missing, malformed, or deleted. |
-| 403 | `insufficient_scope` | The key does not have the `orders` scope. |
-| 409 | `order_conflict` | That order id was already recorded by another seller. |
-| 429 | | Slow down and retry. |
-| 500 | `internal_error` | Retry. Repeating the same order id is safe. |
+| 400 | `invalid_request`, `invalid_email`, `duplicate_item`, `unknown_item`, `item_not_permitted` | Fix the request. Sending it again unchanged will fail again. |
+| 401 | `unauthorized` | The key is missing, mistyped, or revoked. |
+| 403 | `insufficient_scope` | The key can't record orders. Create a new key. |
+| 429 | | Too many requests. Wait and try again. |
+| 500 | `internal_error` | Try again. Repeating the same order ID is safe. |
 
-Redeeming is done in the app, not with the API key. A code that does not exist returns **404** `not_found`. A code already redeemed returns **409** `voucher_redeemed`. A refunded code returns **409** `voucher_refunded`.
+## Connecting your payment provider
 
-## FastSpring
+Most payment providers can call your server when a payment succeeds and when a refund is made, usually with a webhook or a fulfilment URL. Check your provider's documentation for how to set this up, and for how to verify that each request really came from them.
 
-Delivery uses **remote license fulfillment**, the same pattern as the DevAnt license generator (`services/fastspring.devant.io/src/generateLicense.js`). A webhook handles refunds only.
+* **Payment succeeded:** call `POST /orders`, using your provider's order ID as `externalOrderId`. Then show or email the voucher code.
+* **Refund made:** call `POST /orders/refund` with the same `provider` and `externalOrderId`.
+* **Something failed:** a `500`, `429`, or network error is temporary, so try again later. Most providers retry automatically if your server reports a failure. A `400` won't succeed on a retry, so log it and look into it.
 
-FastSpring calls the license URL once per product while it processes the order. Set the fulfillment output to **Single License Only**, so quantity does not produce extra codes. One FastSpring order with two products becomes two Elements orders and two vouchers. The id for each is `{reference}:{product}`. A bundle stays one product, so it stays one voucher.
+## Testing
 
-The license request is form-encoded. A captured DevAnt request included `email`, `product`, `productName`, `reference`, `quantity`, `name`, `subscription`, `test`, `referrer`, `tags`, and `productAttributes` (the product's custom attributes as a JSON string; `attributes` carried the same JSON). It also included `security_request_hash`. It did not include the charged price.
+Add `"test": true` to any request to check it without storing anything. Then try the whole flow once for real: record an order for your own pack with `amount` set to `0`, redeem the code in Elements, and refund the order.
 
-On the fulfillment's Parameters page, include `email`, `product`, `reference`, and `productAttributes`. If that page offers a price and a currency, include those too, under the names `price` and `currency`. The private key is on the fulfillment's Security page. It is not sent in the request.
+## Vouchers in Elements
 
-Check the hash the way FastSpring's own template does, which is what DevAnt does:
-
-1. Take every parameter except `security_request_hash`.
-2. Sort the names and concatenate the values, in that order.
-3. Append the private key and take the MD5 hex digest.
-4. Compare it with `security_request_hash`.
-
-The script responds with the voucher code as plain text and nothing else. FastSpring puts that text on the receipt and in the email. `Content-Type: text/plain` matches the Single License Only format. DevAnt returns the same kind of body as `application/octet-stream`; either is the license string.
-
-Set `packId` and `version` as custom attributes on a single-pack product. On a bundle, set `packs` to comma-separated `packId:version` pairs. `product` must use only letters, digits, `.`, `_`, and `-`, because it becomes part of `externalOrderId`.
-
-The webhook subscribes to `return.created` only. Enable the HMAC secret. FastSpring posts `{ "events": [ … ] }`. Verify `X-FS-Signature` before you parse the body. The signature is base64 HMAC-SHA256 of the raw body, using the webhook secret. Header capitalisation varies by host, so compare the name case-insensitively.
-
-| FastSpring | Order API |
-| --- | --- |
-| License request `reference` + `:` + `product` | `externalOrderId` |
-| `return.created` `data.original.reference` + `:` + each returned item's `product` | the same `externalOrderId` for that product |
-| License request `email` | `buyer.email` |
-| `productAttributes.packId` and `productAttributes.version` | one item |
-| `productAttributes.packs` | several items, one voucher |
-| `price` and `currency`, when the license request includes them | `items[].amount` (minor units) and `items[].currency` |
-| License request `reference` | `source` |
-| `test` `true`, or webhook `data.live` `false` | a FastSpring test order |
-
-Refund each returned item on its own. A return of one product from a two-product order refunds that product's voucher and leaves the other. A bundle is one product, so one return refunds every pack on that voucher.
-
-When the license request has no price, the sample records `amount: 0` and `currency: usd`. Purchase stats then show zero for that order. Turn on `price` and `currency` in the fulfillment parameters if FastSpring lists them.
-
-Amounts, when present, are decimals in the order currency. Multiply by 100 and round, except for zero-decimal currencies (JPY, KRW, VND, and the others in the sample), where the amount is already the minor unit.
-
-FastSpring treats the webhook response as follows:
-
-* **200** means every event in the POST was processed.
-* **202**, with the processed event ids in the body, one id per line, acknowledges only those events.
-* Anything else is a failure. FastSpring retries for up to 7 days.
-
-Acknowledge permanent failures (400, 404, 409) so they do not retry for a week, and alert a person. Leave out 401, 403, 429, 500, and network failures so FastSpring retries them. Other event types can be acknowledged and ignored.
-
-A license-generator failure is different. Return **500** when the Order API is unavailable, so FastSpring can try the fulfillment again. Return **400** with a short plain-text reason for a permanent rejection. The same `{reference}:{product}` returns the same code, so a retry is safe.
-
-On the dev API, record FastSpring test orders for real (`"test": false`) so the buyer receives a code. On production, send `"test": true` when the license request's `test` is `true`, or when a refund event has `data.live` `false`.
-
-### PHP license generator
-
-Point each product's remote license URL at this script. POST, UTF-8. Output format: Single License Only. PHP with curl.
-
-```php
-<?php
-declare(strict_types=1);
-
-const ELEMENTS_API_BASE = 'https://api-dev.elementsapp.cloud/v1';
-const ELEMENTS_API_KEY = 'eok_replace_me';
-const FASTSPRING_PRIVATE_KEY = 'replace_with_security_tab_private_key';
-
-// false on the dev API, so FastSpring test orders really issue a code.
-// true on production, so FastSpring test orders are a dry run.
-const DRY_RUN_FASTSPRING_TEST_ORDERS = false;
-
-const ZERO_DECIMAL_CURRENCIES = [
-    'bif', 'clp', 'djf', 'gnf', 'jpy', 'kmf', 'krw', 'mga',
-    'pyg', 'rwf', 'ugx', 'vnd', 'vuv', 'xaf', 'xof', 'xpf',
-];
-
-$request = $_POST;
-$hash = (string) ($request['security_request_hash'] ?? '');
-unset($request['security_request_hash']);
-if ($hash === '' || !hash_equals(request_hash($request), $hash)) {
-    http_response_code(401);
-    echo 'Invalid license request';
-    exit;
-}
-
-$reference = (string) ($request['reference'] ?? '');
-$product = (string) ($request['product'] ?? '');
-$email = (string) ($request['email'] ?? '');
-if ($reference === '' || $product === '' || $email === '') {
-    http_response_code(400);
-    echo 'License request is missing reference, product, or email';
-    exit;
-}
-
-$items = map_items($request);
-if ($items === []) {
-    http_response_code(400);
-    echo 'Product has no packId attributes';
-    exit;
-}
-
-$body = [
-    'provider' => 'fastspring',
-    'externalOrderId' => $reference . ':' . $product,
-    'buyer' => ['email' => $email],
-    'items' => $items,
-    'source' => $reference,
-];
-if (DRY_RUN_FASTSPRING_TEST_ORDERS && ($request['test'] ?? 'false') === 'true') {
-    $body['test'] = true;
-}
-
-$result = elements_post('/orders', $body);
-$status = $result['status'];
-$code = is_array($result['body']) ? (string) ($result['body']['voucherCode'] ?? '') : '';
-if ($status === 200 && $code !== '') {
-    header('Content-Type: text/plain; charset=utf-8');
-    echo $code;
-    exit;
-}
-
-error_log('Elements order failed ' . $status . ' ' . json_encode($result['body']));
-$permanent = in_array($status, [400, 401, 403, 409], true);
-http_response_code($permanent ? 400 : 500);
-echo $permanent ? 'Order rejected' : 'Order API unavailable';
-
-/** @param array<string, mixed> $request */
-function request_hash(array $request): string
-{
-    ksort($request);
-    $data = '';
-    foreach ($request as $value) {
-        // PHP has already decoded the form body. stripslashes matches FastSpring's template.
-        $data .= stripslashes((string) $value);
-    }
-    return md5($data . FASTSPRING_PRIVATE_KEY);
-}
-
-/** @param array<string, mixed> $request @return list<array<string, mixed>> */
-function map_items(array $request): array
-{
-    $attributes = product_attributes($request);
-    $currency = strtolower((string) ($request['currency'] ?? 'usd'));
-    $price = isset($request['price']) ? (float) $request['price'] : 0.0;
-
-    $packs = trim((string) ($attributes['packs'] ?? ''));
-    if ($packs !== '') {
-        $items = [];
-        foreach (explode(',', $packs) as $pair) {
-            $parts = explode(':', trim($pair), 2);
-            if (count($parts) !== 2 || $parts[0] === '' || !is_numeric($parts[1])) {
-                continue;
-            }
-            $items[] = item($parts[0], (int) $parts[1], $price, $currency);
-        }
-        return $items;
-    }
-
-    $packId = trim((string) ($attributes['packId'] ?? ''));
-    if ($packId === '' || !isset($attributes['version']) || !is_numeric($attributes['version'])) {
-        return [];
-    }
-    return [item($packId, (int) $attributes['version'], $price, $currency)];
-}
-
-/** @param array<string, mixed> $request @return array<string, mixed> */
-function product_attributes(array $request): array
-{
-    foreach (['productAttributes', 'attributes'] as $key) {
-        $raw = $request[$key] ?? null;
-        if (!is_string($raw) || $raw === '') {
-            continue;
-        }
-        $decoded = json_decode($raw, true);
-        if (is_array($decoded)) {
-            return $decoded;
-        }
-    }
-    return [];
-}
-
-/** @return array<string, mixed> */
-function item(string $packId, int $version, float $price, string $currency): array
-{
-    return [
-        'packId' => $packId,
-        'version' => $version,
-        'amount' => minor_units($price, $currency),
-        'currency' => $currency,
-    ];
-}
-
-function minor_units(float $amount, string $currency): int
-{
-    if (in_array($currency, ZERO_DECIMAL_CURRENCIES, true)) {
-        return (int) round($amount);
-    }
-    return (int) round($amount * 100);
-}
-
-/** @param array<string, mixed> $body @return array{status: int, body: ?array} */
-function elements_post(string $path, array $body): array
-{
-    $ch = curl_init(ELEMENTS_API_BASE . $path);
-    curl_setopt_array($ch, [
-        CURLOPT_POST => true,
-        CURLOPT_HTTPHEADER => [
-            'Content-Type: application/json',
-            'x-api-key: ' . ELEMENTS_API_KEY,
-        ],
-        CURLOPT_POSTFIELDS => json_encode($body, JSON_UNESCAPED_SLASHES),
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_TIMEOUT => 20,
-    ]);
-    $raw = curl_exec($ch);
-    $status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-    curl_close($ch);
-    $decoded = json_decode($raw === false ? '' : $raw, true);
-    return ['status' => $status, 'body' => is_array($decoded) ? $decoded : null];
-}
-```
-
-### PHP refund webhook
-
-A second script. Subscribe it to `return.created` only.
-
-```php
-<?php
-declare(strict_types=1);
-
-const ELEMENTS_API_BASE = 'https://api-dev.elementsapp.cloud/v1';
-const ELEMENTS_API_KEY = 'eok_replace_me';
-const FASTSPRING_HMAC_SECRET = 'replace_me';
-const DRY_RUN_FASTSPRING_TEST_ORDERS = false;
-
-$raw = file_get_contents('php://input');
-if ($raw === false || $raw === '') {
-    http_response_code(401);
-    exit;
-}
-
-$signature = header_value('X-FS-Signature');
-$computed = base64_encode(hash_hmac('sha256', $raw, FASTSPRING_HMAC_SECRET, true));
-if ($signature === null || !hash_equals($computed, $signature)) {
-    http_response_code(401);
-    exit;
-}
-
-$payload = json_decode($raw, true);
-$events = is_array($payload['events'] ?? null) ? $payload['events'] : [];
-$acknowledged = [];
-$retry = false;
-
-foreach ($events as $event) {
-    $eventId = (string) ($event['id'] ?? '');
-    $type = (string) ($event['type'] ?? '');
-    $data = is_array($event['data'] ?? null) ? $event['data'] : [];
-    $outcome = $type === 'return.created' ? refund_return($data) : 'ack';
-
-    if ($outcome === 'retry') {
-        $retry = true;
-        continue;
-    }
-    if ($eventId !== '') {
-        $acknowledged[] = $eventId;
-    }
-}
-
-if ($retry) {
-    http_response_code($acknowledged === [] ? 500 : 202);
-    echo implode("\n", $acknowledged);
-    exit;
-}
-
-http_response_code(200);
-
-function refund_return(array $data): string
-{
-    $original = is_array($data['original'] ?? null) ? $data['original'] : [];
-    $reference = (string) ($original['reference'] ?? '');
-    $items = is_array($data['items'] ?? null) ? $data['items'] : [];
-    if ($reference === '' || $items === []) {
-        error_log('FastSpring return has no reference or items');
-        return 'ack';
-    }
-
-    $worst = 'ack';
-    foreach ($items as $item) {
-        $product = (string) ($item['product'] ?? '');
-        if ($product === '') {
-            continue;
-        }
-        $body = [
-            'provider' => 'fastspring',
-            'externalOrderId' => $reference . ':' . $product,
-        ];
-        if (DRY_RUN_FASTSPRING_TEST_ORDERS && ($data['live'] ?? true) === false) {
-            $body['test'] = true;
-        }
-        $result = elements_post('/orders/refund', $body);
-        $status = $result['status'];
-        if ($status === 404) {
-            error_log('Refund for an order Elements never recorded: ' . $body['externalOrderId']);
-            continue;
-        }
-        if ($status === 200) {
-            continue;
-        }
-        if (in_array($status, [400, 409], true)) {
-            error_log('Elements refund rejected ' . $status . ' ' . json_encode($result['body']));
-            continue;
-        }
-        error_log('Elements refund failed ' . $status);
-        $worst = 'retry';
-    }
-    return $worst;
-}
-
-/** @param array<string, mixed> $body @return array{status: int, body: ?array} */
-function elements_post(string $path, array $body): array
-{
-    $ch = curl_init(ELEMENTS_API_BASE . $path);
-    curl_setopt_array($ch, [
-        CURLOPT_POST => true,
-        CURLOPT_HTTPHEADER => [
-            'Content-Type: application/json',
-            'x-api-key: ' . ELEMENTS_API_KEY,
-        ],
-        CURLOPT_POSTFIELDS => json_encode($body, JSON_UNESCAPED_SLASHES),
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_TIMEOUT => 20,
-    ]);
-    $raw = curl_exec($ch);
-    $status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-    curl_close($ch);
-    $decoded = json_decode($raw === false ? '' : $raw, true);
-    return ['status' => $status, 'body' => is_array($decoded) ? $decoded : null];
-}
-
-function header_value(string $name): ?string
-{
-    $name = strtolower($name);
-    foreach (getallheaders() ?: [] as $key => $value) {
-        if (strtolower((string) $key) === $name) {
-            return (string) $value;
-        }
-    }
-    return null;
-}
-```
-
-To try a single order without FastSpring:
-
-```bash
-curl -sS -X POST "https://api-dev.elementsapp.cloud/v1/orders" \
-  -H "content-type: application/json" \
-  -H "x-api-key: eok_replace_me" \
-  -d '{"provider":"fastspring","externalOrderId":"T-0001:essentials","test":true,"buyer":{"email":"buyer@example.com"},"items":[{"packId":"com.elementsplatform.essentials","version":1,"amount":19900,"currency":"usd"}]}'
-```
-
-`"test": true` writes nothing and returns no code. Remove it to issue a voucher. Redeem that code from Purchases in Elements.
+Every order you record appears in **Earnings → Vouchers**, with its status. You can also click **New Voucher** there to issue a code by hand, for example for a giveaway or a support case.

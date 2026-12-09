@@ -177,6 +177,7 @@
     * [Component Checklist](store/partners/submission-requirements/component-checklist.md)
   * [Pack Distribution](store/partners/pack-distribution.md)
   * [Store API & Deep Linking](store/partners/store-api-and-deep-linking.md)
+  * [Order API](store/partners/order-api.md)
 * [Custom Components](elements/components/custom-components.md)
 * [Deep Linking](elements/url-scheme.md)
 
