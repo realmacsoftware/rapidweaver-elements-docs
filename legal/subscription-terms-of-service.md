@@ -11,7 +11,7 @@ Please read and understand the following terms and conditions (the "Terms") befo
 * Subscription: Your Elements plan includes a software license and one year of app updates, which renews annually unless cancelled.
 * Billing: Payments are taken automatically unless you cancel. We’ll send you a reminder 3 days before renewal.
 * Cancellation: You can cancel anytime. Your current update period remains active until its expiry date.
-* Refunds: Initial purchases have a 30-day money-back guarantee. Annual renewals and unused subscription time after that period are non-refundable.
+* Refunds: You can try Elements for free before you buy, so we don’t normally offer refunds. Exceptional cases must be raised within 14 days of your first purchase. Annual renewals and unused subscription time are non-refundable.
 * Updates: You’ll get all updates and new features during your active update period.
 * License: Your purchase gives you a personal, non-transferable license to use Elements. The app remains usable after your update period ends.
 * No Resale: You can’t sell, transfer, or share your license with others.
@@ -38,9 +38,9 @@ A subscription renewal reminder will be sent 3 days before the next payment is t
 Subscribers may cancel their update subscription at any time through the account settings or by contacting Realmac Software customer support. Cancellation prevents the next renewal payment; the current update period remains active until its expiry date.
 
 **6. Refunds**\
-Initial purchases of RapidWeaver Elements include a 30-day money-back guarantee. To request a refund during this period, contact [support@elementsplatform.com](mailto:support@elementsplatform.com).
+RapidWeaver Elements can be tried for free before purchase, so that the Subscriber can test it before buying. For this reason, refunds are not normally offered. In exceptional circumstances, the Subscriber may request a refund by contacting [support@elementsplatform.com](mailto:support@elementsplatform.com) within 14 days of the initial purchase. Realmac Software reviews each request individually and decides at its discretion.
 
-Subsequent annual renewal payments are not refundable under the 30-day money-back guarantee, and no refund is provided for unused time after the guarantee period. If technical issues prevent access to the Software, contact support and we’ll review the circumstances. Nothing in this section affects any statutory rights that apply.
+Annual renewal payments are not refundable, and no refund is provided for unused time in an update period. If technical issues prevent access to the Software, contact support and we’ll review the circumstances. Nothing in this section affects any statutory rights that apply.
 
 **7. Software Updates and Enhancements**\
 Subscribers are entitled to receive updates, bug fixes, and enhancements to RapidWeaver Elements during the active subscription period.
