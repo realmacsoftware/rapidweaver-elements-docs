@@ -125,6 +125,7 @@
   * [Random Content (Paid)](elements/store-components/random-content-paid.md)
   * [Masonry Images (Free)](elements/store-components/masonry-images-free.md)
   * [Map (Free)](elements/store-components/map-free.md)
+* [Remixes](elements/remixes.md)
 * [Design and Theming](elements/design-and-theming.md)
   * [Theme Studio](elements/theme-studio/README.md)
     * [Theme](elements/theme-studio/theme.md)
