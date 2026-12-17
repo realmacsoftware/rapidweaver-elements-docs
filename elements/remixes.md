@@ -11,6 +11,8 @@ Remixes are made to be changed with AI. The [Elements AI Assistant](../using-ele
 
 {% embed url="https://www.youtube.com/watch?v=ZZWzpYEK3Zw" %}
 
+{% embed url="https://www.youtube.com/watch?v=V8xQCCqoq2s" %}
+
 {% hint style="warning" %}
 Remixes need AI. To change a remix, use the [Elements AI Assistant](../using-elements/elements-ai/elements-ai-assistant.md) or an AI tool connected through the [Elements MCP Server](../using-elements/elements-ai/elements-mcp-server.md).
 {% endhint %}
