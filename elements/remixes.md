@@ -9,6 +9,8 @@ A remix is your own copy of a component. It starts out identical to the original
 
 The easiest way to work with remixes is to ask AI. The [Elements AI Assistant](../using-elements/elements-ai/elements-ai-assistant.md), or an AI tool such as Claude, Codex or Cursor connected through the [Elements MCP Server](../using-elements/elements-ai/elements-mcp-server.md), can make a remix for you, change it, and use it on your pages. You can also make a remix yourself and then ask AI to change it.
 
+{% embed url="https://www.youtube.com/watch?v=ZZWzpYEK3Zw" %}
+
 {% hint style="info" %}
 You can remix the built-in components, and components from the Elements Store when their developer allows it. You need to own a component's pack before you can remix it.
 {% endhint %}
