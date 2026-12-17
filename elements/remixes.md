@@ -124,3 +124,69 @@ To use the remix on another Mac, copy its folder into that Mac's remixes folder,
 {% hint style="warning" %}
 If you share projects with other people, share your remix folders with them too. Without the folder, they see the original component.
 {% endhint %}
+
+## Questions and answers
+
+<details>
+
+<summary>Can I use a remix of a Store component without owning its pack?</summary>
+
+No. Before Elements loads a remix of a Store component, it checks that you own the original pack and that the pack is installed. Copying a remix folder to a Mac that doesn't have the pack won't get round this: the remix won't load there.
+
+When you open a project that uses the remix on that Mac, Elements offers to install the pack, or to show it in the Elements Store if you don't own it yet.
+
+Remixes of the built-in components work for everyone.
+
+</details>
+
+<details>
+
+<summary>Do remixes get updates when their pack is updated?</summary>
+
+No. A remix is a copy, so updating the pack it came from doesn't change it, and the pack's developer only supports the original component.
+
+If a newer version of the component has something you want, ask AI to compare your remix with the original and bring the changes across. It can update the remix you have, or make a new remix so you can compare the two.
+
+When you make a remix, Elements records the pack's version and build number in the remix's `remix.json` file. Elements doesn't show them yet, but you or the AI can read them there to see which version the remix started from.
+
+</details>
+
+<details>
+
+<summary>Is a remix included when I give a project to a client?</summary>
+
+No. Remixes live on your Mac, not in the project, so you need to send the remix to your client separately.
+
+1. Open **Elements ▸ Preferences ▸ AI ▸ Remixes** and click **Show in Finder** to open your remixes folder.
+2. Send your client the remix's folder.
+3. Your client puts the folder in their own remixes folder, then quits and reopens Elements.
+
+If the remix is of a Store component, your client also needs to own the original component's pack.
+
+</details>
+
+<details>
+
+<summary>Can I use my remixes on more than one Mac?</summary>
+
+Yes. Choose a remixes folder in iCloud Drive on each Mac and your remixes go with you.
+
+Watch out for syncing conflicts if you change the same remix on two Macs. Finish on one Mac and let iCloud catch up before changing it on the other.
+
+</details>
+
+<details>
+
+<summary>Can I remix only part of a component?</summary>
+
+No. A remix is always a copy of the whole component. Remixing part of a component would be hard to do cleanly, so Elements doesn't support it.
+
+</details>
+
+<details>
+
+<summary>Can I sell a remixable version of my component separately?</summary>
+
+There's no separate remixable licence in Elements. If you're a Store developer and want to charge more for remixing, you can list a second product in the Elements Store as the remixable version of your component.
+
+</details>
