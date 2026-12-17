@@ -7,9 +7,13 @@ icon: shuffle
 
 A remix is your own copy of a component. It starts out identical to the original, and you can change anything about it: its controls in the Inspector, the HTML it outputs, its styles and its scripts. The original component is never touched.
 
-The easiest way to work with remixes is to ask AI. The [Elements AI Assistant](../using-elements/elements-ai/elements-ai-assistant.md), or an AI tool such as Claude, Codex or Cursor connected through the [Elements MCP Server](../using-elements/elements-ai/elements-mcp-server.md), can make a remix for you, change it, and use it on your pages. You can also make a remix yourself and then ask AI to change it.
+Remixes are made to be changed with AI. The [Elements AI Assistant](../using-elements/elements-ai/elements-ai-assistant.md), or an AI tool such as Claude, Codex or Cursor connected through the [Elements MCP Server](../using-elements/elements-ai/elements-mcp-server.md), can make a remix for you, change it, and use it on your pages. You can also make a remix yourself and then ask AI to change it.
 
 {% embed url="https://www.youtube.com/watch?v=ZZWzpYEK3Zw" %}
+
+{% hint style="warning" %}
+Remixes need AI. To change a remix, use the [Elements AI Assistant](../using-elements/elements-ai/elements-ai-assistant.md) or an AI tool connected through the [Elements MCP Server](../using-elements/elements-ai/elements-mcp-server.md).
+{% endhint %}
 
 {% hint style="info" %}
 You can remix the built-in components, and components from the Elements Store when their developer allows it. You need to own a component's pack before you can remix it.
