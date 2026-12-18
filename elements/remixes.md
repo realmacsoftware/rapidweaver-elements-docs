@@ -190,3 +190,34 @@ No. A remix is always a copy of the whole component. Remixing part of a componen
 There's no separate remixable licence in Elements. If you're a Store developer and want to charge more for remixing, you can list a second product in the Elements Store as the remixable version of your component.
 
 </details>
+
+<details>
+
+<summary>What happens to my remixes if I get a refund for a pack?</summary>
+
+They stop working. Once a pack is refunded you no longer own it, so Elements won't load remixes of its components.
+
+</details>
+
+<details>
+
+<summary>Can someone copy a remix's code into a new component and share or sell it?</summary>
+
+There's nothing Elements can do to stop this, and no way to police it. It was already possible before remixes: anyone can publish a site that uses a component, then ask AI to reverse engineer it.
+
+</details>
+
+<details>
+
+<summary>I'm a Store developer. Do I need to support remixes of my components?</summary>
+
+We don't think you should. AI can change a component dramatically and introduce all kinds of bugs, and you have no way of knowing how a remix has been changed.
+
+When a customer asks for help with a remix:
+
+1. Make sure they have the latest version of your component.
+2. Ask them to switch from their remix back to your original component and see whether the problem still happens.
+
+That quickly tells you whether the bug is in your component or in their remix.
+
+</details>
