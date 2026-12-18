@@ -141,6 +141,22 @@ Once the relationships are established, you can access the full data from the re
 * `{{item.tags[0].name}}` - First tag's full name
 * `{{item.tags[0].description}}` - First tag's description
 
+**When the extra fields are available**
+
+The extra fields only exist when the CMS can find the related folder. It looks for a `tags` (or `authors`) folder next to your collection folder, or inside it.
+
+| Your setup | `{{item.tags[0]}}` | `{{item.tags[0].name}}` | `.description`, `.url` and other fields |
+| --- | --- | --- | --- |
+| No `tags` folder | The tag as written in the post | Empty | Empty |
+| A `tags` folder, but no file for this tag | The tag as written in the post | The tag as written in the post | Empty, apart from `.slug` |
+| A matching file, like `tags/technology.md` | The `name` (or `title`) from the tag file | The `name` (or `title`) from the tag file | From the tag file |
+
+Authors work the same way with `{{item.author}}` and an `authors` folder. If you choose a tag or author page on the Collection, `.url` is filled in even without a folder.
+
+{% hint style="info" %}
+To print a tag's name in any setup, use `{{item.tags[0]}}`, or `{{tag}}` inside a loop. Use `.name` and the other fields when you have a `tags` folder. If `{{item.tags[0]}}` prints "Array", your site has an older version of the CMS. Use `{{item.tags[0].name}}` instead, or update Elements and republish.
+{% endhint %}
+
 **Displaying Author Information:**
 
 ```html
